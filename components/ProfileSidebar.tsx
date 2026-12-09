@@ -1,13 +1,48 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { supabase } from "@/lib/supabase";
 
+const PROFILE_PHOTO_KEY = "profilePhoto";
+
+let listeners: Array<() => void> = [];
+
+function subscribe(listener: () => void) {
+  listeners.push(listener);
+
+  const handleStorage = (event: StorageEvent) => {
+    if (event.key === PROFILE_PHOTO_KEY) {
+      listener();
+    }
+  };
+
+  window.addEventListener("storage", handleStorage);
+
+  return () => {
+    listeners = listeners.filter((item) => item !== listener);
+    window.removeEventListener("storage", handleStorage);
+  };
+}
+
+function getSnapshot() {
+  return localStorage.getItem(PROFILE_PHOTO_KEY);
+}
+
+function getServerSnapshot() {
+  return null;
+}
+
+function setStoredPhoto(url: string) {
+  localStorage.setItem(PROFILE_PHOTO_KEY, url);
+  listeners.forEach((listener) => listener());
+}
+
 export default function ProfileSidebar() {
-  const [profilePhoto, setProfilePhoto] = useState<string | null>(() => {
-    if (typeof window === "undefined") return null;
-    return localStorage.getItem("profilePhoto");
-  });
+  const profilePhoto = useSyncExternalStore(
+    subscribe,
+    getSnapshot,
+    getServerSnapshot
+  );
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -47,8 +82,7 @@ export default function ProfileSidebar() {
         .from("post-media")
         .getPublicUrl(filePath);
 
-      setProfilePhoto(data.publicUrl);
-      localStorage.setItem("profilePhoto", data.publicUrl);
+      setStoredPhoto(data.publicUrl);
     } catch (error) {
       console.error("Profile photo upload failed:", error);
       alert("Unable to upload profile photo. Please try again.");
@@ -77,6 +111,7 @@ export default function ProfileSidebar() {
           title="Change profile photo"
         >
           {profilePhoto ? (
+            // eslint-disable-next-line @next/next/no-img-element
             <img
               src={profilePhoto}
               alt="Profile"

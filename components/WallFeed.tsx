@@ -254,6 +254,7 @@ export default function WallFeed({ refreshKey }: WallFeedProps) {
                 {/* Display uploaded photo */}
                 {post.media_url && post.media_type === "image" && (
                   <div className="mt-3">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={post.media_url}
                       alt="Post attachment"

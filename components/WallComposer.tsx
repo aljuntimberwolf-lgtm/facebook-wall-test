@@ -38,16 +38,12 @@ export default function WallComposer({
   const [previewUrl, setPreviewUrl] = useState("");
 
   useEffect(() => {
-    if (!selectedFile) {
-      setPreviewUrl("");
-      return;
-    }
-
-    const url = URL.createObjectURL(selectedFile);
-    setPreviewUrl(url);
-
-    return () => URL.revokeObjectURL(url);
-  }, [selectedFile]);
+    return () => {
+      if (previewUrl) {
+        URL.revokeObjectURL(previewUrl);
+      }
+    };
+  }, [previewUrl]);
 
   const handleFileSelect = (file?: File) => {
     if (!file) return;
@@ -73,6 +69,7 @@ export default function WallComposer({
     }
 
     setSelectedFile(file);
+    setPreviewUrl(URL.createObjectURL(file));
   };
 
   const handleShare = async () => {
@@ -130,6 +127,7 @@ export default function WallComposer({
 
       setMessage("");
       setSelectedFile(null);
+      setPreviewUrl("");
 
       if (imageInputRef.current) {
         imageInputRef.current.value = "";
@@ -173,7 +171,10 @@ export default function WallComposer({
         <div className="relative mt-3 border border-gray-200 p-2">
           <button
             type="button"
-            onClick={() => setSelectedFile(null)}
+            onClick={() => {
+              setSelectedFile(null);
+              setPreviewUrl("");
+            }}
             disabled={loading}
             className="absolute right-3 top-3 z-10 bg-black/70 px-2 py-1 text-xs text-white hover:bg-black"
           >
@@ -181,6 +182,7 @@ export default function WallComposer({
           </button>
 
           {selectedFile.type.startsWith("image/") ? (
+            // eslint-disable-next-line @next/next/no-img-element
             <img
               src={previewUrl}
               alt="Selected upload preview"
