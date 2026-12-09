@@ -33,7 +33,7 @@ export default function Home() {
       </div>
 
       <footer className="mx-auto max-w-[1080px] px-4 pb-8 pt-2 text-center text-xs text-gray-400">
-        Facebook Wall · Built with Next.js &amp; Supabase
+        Wall-Test · Built with Next.js &amp; Supabase
       </footer>
     </main>
   );

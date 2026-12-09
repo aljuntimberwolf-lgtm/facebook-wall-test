@@ -13,9 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "My Wall · Facebook-style Wall",
+  title: "My Wall · Wall-Test",
   description:
-    "A 2008-style Facebook Wall built with Next.js, React and Supabase.",
+    "A 2008-style wall built with Next.js, React and Supabase.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

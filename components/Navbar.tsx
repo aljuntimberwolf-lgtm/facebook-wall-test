@@ -17,7 +17,7 @@ export default function Navbar() {
             href="#"
             className="shrink-0 text-xl font-bold tracking-tight sm:text-2xl"
           >
-            facebook
+            wall-test
           </a>
 
           <div className="relative min-w-0 flex-1 sm:max-w-xs md:max-w-sm">
