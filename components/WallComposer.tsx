@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { supabase } from "@/lib/supabase";
+import { getSupabase } from "@/lib/supabase";
 import { CameraIcon, PencilIcon, VideoIcon, XIcon } from "@/components/icons";
 
 interface WallComposerProps {
@@ -89,6 +89,8 @@ export default function WallComposer({
     setError("");
 
     try {
+      const supabase = getSupabase();
+
       let mediaUrl: string | null = null;
       let mediaType: string | null = null;
 

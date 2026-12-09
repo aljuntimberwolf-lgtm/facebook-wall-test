@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, useSyncExternalStore } from "react";
-import { supabase } from "@/lib/supabase";
+import { getSupabase } from "@/lib/supabase";
 import {
   CameraIcon,
   PhotoIcon,
@@ -86,6 +86,8 @@ export default function ProfileSidebar() {
     setUploading(true);
 
     try {
+      const supabase = getSupabase();
+
       const extension = file.name.split(".").pop() || "jpg";
       const filePath = `posts/profiles/${crypto.randomUUID()}.${extension}`;
 

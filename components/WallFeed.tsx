@@ -2,7 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { supabase } from "@/lib/supabase";
+import { getSupabase } from "@/lib/supabase";
 import { PencilIcon, UserIcon } from "@/components/icons";
 
 interface Post {
@@ -29,6 +29,8 @@ export default function WallFeed({ refreshKey }: WallFeedProps) {
 
   useEffect(() => {
     let active = true;
+
+    const supabase = getSupabase();
 
     const channel = supabase
       .channel("posts-feed")
@@ -142,6 +144,8 @@ export default function WallFeed({ refreshKey }: WallFeedProps) {
 
     setSaving(true);
     setEditError("");
+
+    const supabase = getSupabase();
 
     const { data, error: updateError } = await supabase
       .from("posts")
