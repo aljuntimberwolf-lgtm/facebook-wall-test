@@ -3,6 +3,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import { supabase } from "@/lib/supabase";
+import { CameraIcon, PencilIcon, VideoIcon, XIcon } from "@/components/icons";
 
 interface WallComposerProps {
   onPostCreated: () => void;
@@ -72,10 +73,17 @@ export default function WallComposer({
     setPreviewUrl(URL.createObjectURL(file));
   };
 
+  const removeSelectedFile = () => {
+    setSelectedFile(null);
+    setPreviewUrl("");
+    if (imageInputRef.current) imageInputRef.current.value = "";
+    if (videoInputRef.current) videoInputRef.current.value = "";
+  };
+
   const handleShare = async () => {
     const trimmedMessage = message.trim();
 
-    if (!trimmedMessage || loading) return;
+    if ((!trimmedMessage && !selectedFile) || loading) return;
 
     setLoading(true);
     setError("");
@@ -151,9 +159,14 @@ export default function WallComposer({
     }
   };
 
+  const canShare = (message.trim().length > 0 || selectedFile !== null) && !loading;
+
   return (
-    <section className="border border-gray-300 bg-white p-4">
-      <h2 className="mb-3 border-b border-gray-200 pb-2 text-lg font-bold text-[#3b5998]">
+    <section className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+      <h2 className="mb-3 flex items-center gap-2 border-b border-gray-100 pb-3 text-base font-bold text-gray-800">
+        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#3b5998]/10 text-[#3b5998]">
+          <PencilIcon className="h-4 w-4" />
+        </span>
         Write something...
       </h2>
 
@@ -163,22 +176,19 @@ export default function WallComposer({
         maxLength={280}
         placeholder="What's on your mind?"
         disabled={loading}
-        className="min-h-24 w-full resize-y border border-gray-300 p-3 text-sm text-gray-800 outline-none focus:border-[#3b5998] disabled:bg-gray-100"
+        className="min-h-28 w-full resize-y rounded-lg border border-gray-200 bg-gray-50 p-3 text-sm text-gray-800 outline-none transition focus:border-[#3b5998] focus:bg-white focus:ring-2 focus:ring-[#3b5998]/20 disabled:bg-gray-100"
       />
 
-      {/* Selected media preview */}
       {selectedFile && previewUrl && (
-        <div className="relative mt-3 border border-gray-200 p-2">
+        <div className="relative mt-3 overflow-hidden rounded-lg border border-gray-200 bg-gray-50 p-2">
           <button
             type="button"
-            onClick={() => {
-              setSelectedFile(null);
-              setPreviewUrl("");
-            }}
+            onClick={removeSelectedFile}
             disabled={loading}
-            className="absolute right-3 top-3 z-10 bg-black/70 px-2 py-1 text-xs text-white hover:bg-black"
+            aria-label="Remove attachment"
+            className="absolute right-2 top-2 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-black/60 text-white transition hover:bg-black/80 disabled:opacity-60"
           >
-            Remove
+            <XIcon className="h-4 w-4" />
           </button>
 
           {selectedFile.type.startsWith("image/") ? (
@@ -186,32 +196,29 @@ export default function WallComposer({
             <img
               src={previewUrl}
               alt="Selected upload preview"
-              className="max-h-72 w-full object-contain"
+              className="mx-auto max-h-72 w-full rounded object-contain"
             />
           ) : (
             <video
               src={previewUrl}
               controls
-              className="max-h-72 w-full"
+              className="mx-auto max-h-72 w-full rounded"
             />
           )}
 
-          <p className="mt-2 truncate text-xs text-gray-500">
+          <p className="mt-2 truncate px-1 text-xs text-gray-500">
             {selectedFile.name}
           </p>
         </div>
       )}
 
-      {/* Hidden file inputs */}
       <input
         ref={imageInputRef}
         type="file"
         accept="image/jpeg,image/png,image/webp,image/gif"
         className="hidden"
         disabled={loading}
-        onChange={(event) =>
-          handleFileSelect(event.target.files?.[0])
-        }
+        onChange={(event) => handleFileSelect(event.target.files?.[0])}
       />
 
       <input
@@ -220,49 +227,60 @@ export default function WallComposer({
         accept="video/mp4,video/webm,video/quicktime"
         className="hidden"
         disabled={loading}
-        onChange={(event) =>
-          handleFileSelect(event.target.files?.[0])
-        }
+        onChange={(event) => handleFileSelect(event.target.files?.[0])}
       />
 
-      {/* Upload buttons */}
-      <div className="mt-3 flex flex-wrap gap-2 border-t border-gray-200 pt-3">
-        <button
-          type="button"
-          onClick={() => imageInputRef.current?.click()}
-          disabled={loading}
-          className="border border-gray-300 px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-100 disabled:opacity-50"
-        >
-          📷 Photo
-        </button>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-3">
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => imageInputRef.current?.click()}
+            disabled={loading}
+            className="flex items-center gap-1.5 rounded-full border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-600 transition hover:border-[#3b5998]/30 hover:bg-[#3b5998]/5 hover:text-[#3b5998] disabled:opacity-50"
+          >
+            <CameraIcon className="h-4 w-4" />
+            Photo
+          </button>
+
+          <button
+            type="button"
+            onClick={() => videoInputRef.current?.click()}
+            disabled={loading}
+            className="flex items-center gap-1.5 rounded-full border border-gray-200 px-3 py-2 text-xs font-semibold text-gray-600 transition hover:border-[#3b5998]/30 hover:bg-[#3b5998]/5 hover:text-[#3b5998] disabled:opacity-50"
+          >
+            <VideoIcon className="h-4 w-4" />
+            Video
+          </button>
+
+          <span
+            className={`ml-1 text-xs ${
+              message.length >= 260 ? "text-red-500" : "text-gray-400"
+            }`}
+          >
+            {message.length}/280
+          </span>
+        </div>
 
         <button
           type="button"
-          onClick={() => videoInputRef.current?.click()}
-          disabled={loading}
-          className="border border-gray-300 px-3 py-2 text-xs font-semibold text-gray-700 hover:bg-gray-100 disabled:opacity-50"
-        >
-          🎥 Video
-        </button>
-      </div>
-
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs text-gray-500">
-          {message.length}/280 characters
-        </span>
-
-        <button
           onClick={handleShare}
-          disabled={!message.trim() || loading}
-          className="bg-[#3b5998] px-5 py-2 text-sm font-bold text-white hover:bg-[#314d86] disabled:cursor-not-allowed disabled:opacity-50"
+          disabled={!canShare}
+          className="flex items-center gap-2 rounded-full bg-gradient-to-r from-[#3b5998] to-[#4a6fb5] px-6 py-2 text-sm font-bold text-white shadow-sm transition hover:from-[#324c85] hover:to-[#3f63a3] disabled:cursor-not-allowed disabled:opacity-50"
         >
-          {loading ? "Uploading..." : "Share"}
+          {loading ? (
+            <>
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+              Sharing...
+            </>
+          ) : (
+            "Share"
+          )}
         </button>
       </div>
 
       {error && (
-        <p className="mt-2 text-sm text-red-600">
-          Failed to share: {error}
+        <p className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-600">
+          {error}
         </p>
       )}
     </section>

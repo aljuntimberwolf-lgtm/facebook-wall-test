@@ -1,4 +1,6 @@
 
+import { SearchIcon } from "@/components/icons";
+
 const NAV_LINKS = [
   { label: "Home", href: "#" },
   { label: "Profile", href: "#" },
@@ -8,25 +10,35 @@ const NAV_LINKS = [
 
 export default function Navbar() {
   return (
-    <header className="bg-[#3b5998] text-white shadow-md">
-      <div className="mx-auto max-w-[1100px] px-4 py-3">
+    <header className="sticky top-0 z-30 bg-gradient-to-b from-[#3b5998] to-[#33508a] text-white shadow-lg">
+      <div className="mx-auto max-w-[1080px] px-4 py-3">
         <div className="flex items-center gap-3 sm:gap-6">
-          <h1 className="shrink-0 text-xl font-bold tracking-tight sm:text-2xl">
+          <a
+            href="#"
+            className="shrink-0 text-xl font-bold tracking-tight sm:text-2xl"
+          >
             facebook
-          </h1>
+          </a>
 
-          <input
-            type="search"
-            placeholder="Search"
-            className="min-w-0 flex-1 rounded-sm border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-800 outline-none sm:max-w-xs md:max-w-sm"
-          />
+          <div className="relative min-w-0 flex-1 sm:max-w-xs md:max-w-sm">
+            <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
+            <input
+              type="search"
+              placeholder="Search"
+              className="w-full rounded-full border border-white/30 bg-white/95 py-2 pl-9 pr-3 text-sm text-gray-800 shadow-sm outline-none placeholder:text-gray-400 focus:ring-2 focus:ring-white/60"
+            />
+          </div>
 
           <nav
             aria-label="Primary"
-            className="ml-auto hidden items-center gap-5 text-sm font-semibold md:flex"
+            className="ml-auto hidden items-center gap-1 text-sm font-semibold md:flex"
           >
             {NAV_LINKS.map((link) => (
-              <a key={link.label} href={link.href} className="hover:underline">
+              <a
+                key={link.label}
+                href={link.href}
+                className="rounded-full px-3 py-1.5 transition hover:bg-white/15"
+              >
                 {link.label}
               </a>
             ))}
@@ -35,13 +47,13 @@ export default function Navbar() {
 
         <nav
           aria-label="Primary mobile"
-          className="mt-3 flex items-center justify-around gap-3 overflow-x-auto whitespace-nowrap border-t border-white/20 pt-2 text-sm font-semibold md:hidden"
+          className="mt-3 flex items-center justify-between gap-1 overflow-x-auto border-t border-white/15 pt-2 text-sm font-semibold md:hidden"
         >
           {NAV_LINKS.map((link) => (
             <a
               key={link.label}
               href={link.href}
-              className="shrink-0 hover:underline"
+              className="shrink-0 rounded-full px-3 py-1.5 transition hover:bg-white/15"
             >
               {link.label}
             </a>
