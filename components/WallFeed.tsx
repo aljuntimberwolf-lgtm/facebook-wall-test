@@ -9,6 +9,8 @@ interface Post {
   author_name: string;
   message: string;
   created_at: string;
+  media_url: string | null;
+  media_type: "image" | "video" | null;
 }
 
 interface WallFeedProps {
@@ -23,7 +25,6 @@ export default function WallFeed({ refreshKey }: WallFeedProps) {
   useEffect(() => {
     let active = true;
 
-    // Listen for newly inserted posts
     const channel = supabase
       .channel("posts-feed")
       .on(
@@ -71,21 +72,7 @@ export default function WallFeed({ refreshKey }: WallFeedProps) {
       if (fetchError) {
         setError(fetchError.message);
       } else {
-        setPosts((currentPosts) => {
-          const combined = [...(data ?? []), ...currentPosts];
-
-          const uniquePosts = Array.from(
-            new Map(combined.map((post) => [post.id, post])).values()
-          );
-
-          return uniquePosts
-            .sort(
-              (a, b) =>
-                new Date(b.created_at).getTime() -
-                new Date(a.created_at).getTime()
-            )
-            .slice(0, 50);
-        });
+        setPosts((data ?? []) as Post[]);
       }
 
       setLoading(false);
@@ -148,9 +135,37 @@ export default function WallFeed({ refreshKey }: WallFeedProps) {
                   {post.author_name}
                 </h3>
 
-                <p className="mt-1 whitespace-pre-wrap break-words text-sm text-gray-800">
-                  {post.message}
-                </p>
+                {post.message && (
+                  <p className="mt-1 whitespace-pre-wrap break-words text-sm text-gray-800">
+                    {post.message}
+                  </p>
+                )}
+
+                {/* Display uploaded photo */}
+                {post.media_url && post.media_type === "image" && (
+                  <div className="mt-3">
+                    <img
+                      src={post.media_url}
+                      alt="Post attachment"
+                      className="max-h-[500px] w-full border border-gray-200 object-contain"
+                      loading="lazy"
+                    />
+                  </div>
+                )}
+
+                {/* Display uploaded video */}
+                {post.media_url && post.media_type === "video" && (
+                  <div className="mt-3">
+                    <video
+                      src={post.media_url}
+                      controls
+                      preload="metadata"
+                      className="max-h-[500px] w-full border border-gray-200 bg-black"
+                    >
+                      Your browser does not support video playback.
+                    </video>
+                  </div>
+                )}
 
                 <p className="mt-3 text-xs text-gray-400">
                   {formatDate(post.created_at)}
