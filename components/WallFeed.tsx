@@ -21,6 +21,10 @@ export default function WallFeed({ refreshKey }: WallFeedProps) {
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [editingPostId, setEditingPostId] = useState<number | null>(null);
+  const [editedMessage, setEditedMessage] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [editError, setEditError] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -30,29 +34,36 @@ export default function WallFeed({ refreshKey }: WallFeedProps) {
       .on(
         "postgres_changes",
         {
-          event: "INSERT",
+          event: "*",
           schema: "public",
           table: "posts",
         },
         (payload) => {
-          const newPost = payload.new as Post;
-
           if (!active) return;
 
-          setPosts((currentPosts) => {
-            const updatedPosts = [
-              newPost,
-              ...currentPosts.filter((post) => post.id !== newPost.id),
-            ];
+          if (payload.eventType === "INSERT") {
+            const newPost = payload.new as Post;
 
-            return updatedPosts
-              .sort(
-                (a, b) =>
-                  new Date(b.created_at).getTime() -
-                  new Date(a.created_at).getTime()
+            setPosts((currentPosts) =>
+              [newPost, ...currentPosts.filter((post) => post.id !== newPost.id)]
+                .sort(
+                  (a, b) =>
+                    new Date(b.created_at).getTime() -
+                    new Date(a.created_at).getTime()
+                )
+                .slice(0, 50)
+            );
+          }
+
+          if (payload.eventType === "UPDATE") {
+            const updatedPost = payload.new as Post;
+
+            setPosts((currentPosts) =>
+              currentPosts.map((post) =>
+                post.id === updatedPost.id ? updatedPost : post
               )
-              .slice(0, 50);
-          });
+            );
+          }
         }
       )
       .subscribe();
@@ -91,6 +102,56 @@ export default function WallFeed({ refreshKey }: WallFeedProps) {
       dateStyle: "medium",
       timeStyle: "short",
     });
+  };
+
+  const startEditing = (post: Post) => {
+    setEditingPostId(post.id);
+    setEditedMessage(post.message);
+    setEditError("");
+  };
+
+  const cancelEditing = () => {
+    setEditingPostId(null);
+    setEditedMessage("");
+    setEditError("");
+  };
+
+  const savePost = async (postId: number) => {
+    const message = editedMessage.trim();
+
+    if (!message) {
+      setEditError("Post message cannot be empty.");
+      return;
+    }
+
+    if (message.length > 280) {
+      setEditError("Message cannot exceed 280 characters.");
+      return;
+    }
+
+    setSaving(true);
+    setEditError("");
+
+    const { data, error: updateError } = await supabase
+      .from("posts")
+      .update({ message })
+      .eq("id", postId)
+      .select()
+      .single();
+
+    if (updateError) {
+      setEditError(updateError.message);
+    } else {
+      setPosts((currentPosts) =>
+        currentPosts.map((post) =>
+          post.id === postId ? (data as Post) : post
+        )
+      );
+
+      cancelEditing();
+    }
+
+    setSaving(false);
   };
 
   if (loading) {
@@ -135,10 +196,59 @@ export default function WallFeed({ refreshKey }: WallFeedProps) {
                   {post.author_name}
                 </h3>
 
-                {post.message && (
-                  <p className="mt-1 whitespace-pre-wrap break-words text-sm text-gray-800">
-                    {post.message}
-                  </p>
+                {editingPostId === post.id ? (
+                  <div className="mt-2">
+                    <textarea
+                      value={editedMessage}
+                      onChange={(e) => setEditedMessage(e.target.value)}
+                      maxLength={280}
+                      rows={4}
+                      className="w-full resize-y border border-gray-300 p-2 text-sm text-gray-800 outline-none focus:border-[#3b5998]"
+                    />
+
+                    <p className="mt-1 text-right text-xs text-gray-400">
+                      {editedMessage.length}/280
+                    </p>
+
+                    {editError && (
+                      <p className="mt-1 text-xs text-red-600">
+                        {editError}
+                      </p>
+                    )}
+
+                    <div className="mt-2 flex gap-2">
+                      <button
+                        onClick={() => savePost(post.id)}
+                        disabled={saving}
+                        className="bg-[#3b5998] px-3 py-1 text-xs font-bold text-white hover:bg-[#30487b] disabled:opacity-50"
+                      >
+                        {saving ? "Saving..." : "Save"}
+                      </button>
+
+                      <button
+                        onClick={cancelEditing}
+                        disabled={saving}
+                        className="border border-gray-300 px-3 py-1 text-xs text-gray-600 hover:bg-gray-100"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    {post.message && (
+                      <p className="mt-1 whitespace-pre-wrap break-words text-sm text-gray-800">
+                        {post.message}
+                      </p>
+                    )}
+
+                    <button
+                      onClick={() => startEditing(post)}
+                      className="mt-2 text-xs font-semibold text-[#3b5998] hover:underline"
+                    >
+                      Edit
+                    </button>
+                  </>
                 )}
 
                 {/* Display uploaded photo */}
