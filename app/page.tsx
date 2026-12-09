@@ -1,10 +1,15 @@
 
+"use client";
+
+import { useState } from "react";
 import Navbar from "@/components/Navbar";
 import ProfileSidebar from "@/components/ProfileSidebar";
 import WallComposer from "@/components/WallComposer";
 import WallFeed from "@/components/WallFeed";
 
 export default function Home() {
+  const [refreshKey, setRefreshKey] = useState(0);
+
   return (
     <main className="min-h-screen bg-[#e9ebee]">
       <Navbar />
@@ -22,8 +27,10 @@ export default function Home() {
             </p>
           </div>
 
-          <WallComposer />
-          <WallFeed />
+          <WallComposer
+            onPostCreated={() => setRefreshKey((key) => key + 1)}
+          />
+          <WallFeed refreshKey={refreshKey} />
         </div>
       </div>
     </main>

@@ -1,52 +1,165 @@
 
-const samplePosts = [
-  {
-    id: 1,
-    author: "Alex Morgan",
-    message: "Welcome to my Facebook wall! It's great to be here.",
-    time: "Just now",
-  },
-  {
-    id: 2,
-    author: "Jamie Smith",
-    message: "Having a wonderful day! Hope everyone is doing great.",
-    time: "Yesterday",
-  },
-];
+"use client";
 
-export default function WallFeed() {
+import { useEffect, useState } from "react";
+import { supabase } from "@/lib/supabase";
+
+interface Post {
+  id: number;
+  author_name: string;
+  message: string;
+  created_at: string;
+}
+
+interface WallFeedProps {
+  refreshKey: number;
+}
+
+export default function WallFeed({ refreshKey }: WallFeedProps) {
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+
+    // Listen for newly inserted posts
+    const channel = supabase
+      .channel("posts-feed")
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "posts",
+        },
+        (payload) => {
+          const newPost = payload.new as Post;
+
+          if (!active) return;
+
+          setPosts((currentPosts) => {
+            const updatedPosts = [
+              newPost,
+              ...currentPosts.filter((post) => post.id !== newPost.id),
+            ];
+
+            return updatedPosts
+              .sort(
+                (a, b) =>
+                  new Date(b.created_at).getTime() -
+                  new Date(a.created_at).getTime()
+              )
+              .slice(0, 50);
+          });
+        }
+      )
+      .subscribe();
+
+    const fetchPosts = async () => {
+      setLoading(true);
+      setError("");
+
+      const { data, error: fetchError } = await supabase
+        .from("posts")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(50);
+
+      if (!active) return;
+
+      if (fetchError) {
+        setError(fetchError.message);
+      } else {
+        setPosts((currentPosts) => {
+          const combined = [...(data ?? []), ...currentPosts];
+
+          const uniquePosts = Array.from(
+            new Map(combined.map((post) => [post.id, post])).values()
+          );
+
+          return uniquePosts
+            .sort(
+              (a, b) =>
+                new Date(b.created_at).getTime() -
+                new Date(a.created_at).getTime()
+            )
+            .slice(0, 50);
+        });
+      }
+
+      setLoading(false);
+    };
+
+    fetchPosts();
+
+    return () => {
+      active = false;
+      supabase.removeChannel(channel);
+    };
+  }, [refreshKey]);
+
+  const formatDate = (date: string) => {
+    return new Date(date).toLocaleString("en-PH", {
+      dateStyle: "medium",
+      timeStyle: "short",
+    });
+  };
+
+  if (loading) {
+    return (
+      <p className="mt-4 text-sm text-gray-500">
+        Loading posts...
+      </p>
+    );
+  }
+
+  if (error) {
+    return (
+      <p className="mt-4 text-sm text-red-600">
+        Failed to load posts: {error}
+      </p>
+    );
+  }
+
   return (
     <section className="mt-4 space-y-3">
       <h2 className="border-b border-gray-300 pb-2 text-lg font-bold text-[#3b5998]">
         Recent Posts
       </h2>
 
-      {samplePosts.map((post) => (
-        <article
-          key={post.id}
-          className="border border-gray-300 bg-white p-4"
-        >
-          <div className="flex gap-3">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center bg-[#e9ebee] text-2xl">
-              👤
+      {posts.length === 0 ? (
+        <div className="border border-gray-300 bg-white p-5 text-center text-sm text-gray-500">
+          No posts yet. Be the first to share something!
+        </div>
+      ) : (
+        posts.map((post) => (
+          <article
+            key={post.id}
+            className="border border-gray-300 bg-white p-4"
+          >
+            <div className="flex gap-3">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center bg-[#e9ebee] text-2xl">
+                👤
+              </div>
+
+              <div className="min-w-0 flex-1">
+                <h3 className="text-sm font-bold text-[#3b5998]">
+                  {post.author_name}
+                </h3>
+
+                <p className="mt-1 whitespace-pre-wrap break-words text-sm text-gray-800">
+                  {post.message}
+                </p>
+
+                <p className="mt-3 text-xs text-gray-400">
+                  {formatDate(post.created_at)}
+                </p>
+              </div>
             </div>
-
-            <div className="min-w-0">
-              <h3 className="text-sm font-bold text-[#3b5998]">
-                {post.author}
-              </h3>
-
-              <p className="mt-1 whitespace-pre-wrap text-sm text-gray-800">
-                {post.message}
-              </p>
-
-              <p className="mt-3 text-xs text-gray-400">
-                {post.time}
-              </p>
-            </div>
-          </div>
-        </article>
-      ))}
+          </article>
+        ))
+      )}
     </section>
   );
 }
