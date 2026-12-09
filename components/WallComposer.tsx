@@ -244,7 +244,7 @@ export default function WallComposer({
         </button>
       </div>
 
-      <div className="mt-3 flex items-center justify-between">
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs text-gray-500">
           {message.length}/280 characters
         </span>
